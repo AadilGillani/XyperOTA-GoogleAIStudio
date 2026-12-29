@@ -32,7 +32,7 @@ import {
   StatusTag,
 } from './ui/Primitives';
 import { compareVersions, parseRomBuild } from '../lib/decoder';
-import { APP_BUILD_NOTE, APP_VERSION, LEGAL_NOTICE, SYSTEM_APPS_CATALOG } from '../data/staticData';
+import { APP_BUILD_NOTE, APP_VERSION, LEGAL_NOTICE } from '../data/staticData';
 
 export function OverviewScreen() {
   const {
@@ -44,7 +44,6 @@ export function OverviewScreen() {
     uiStyle,
     t,
     toast,
-    channel,
     discoveries,
   } = useApp();
 
@@ -74,12 +73,9 @@ export function OverviewScreen() {
     return compareVersions(latestForBranch.parsed.numbers, parsedCurrent.numbers) > 0;
   }, [latestForBranch, parsedCurrent]);
 
-  const systemAppUpdatesCount = useMemo(() => {
-    return SYSTEM_APPS_CATALOG.filter((app) => {
-      const target = channel === 'GL' ? app.latestGlobal : app.latestChina;
-      return target !== app.installedVersion;
-    }).length;
-  }, [channel]);
+  const sysAppsCount = data.systemApps?.apps.length ?? 0;
+  const sysVersionsCount = data.systemApps?.totalVersions ?? 0;
+  const sysUpdatedLabel = data.systemApps?.updated ?? 'loading';
 
   const handleCheckUpdates = () => {
     setChecking(true);
@@ -271,7 +267,7 @@ export function OverviewScreen() {
             <div className="flex-1 min-w-0">
               <div className="text-[15px] font-semibold text-[var(--text)]">System APKs</div>
               <div className="text-[12px] text-[var(--text-dim)] truncate">
-                {systemAppUpdatesCount} newer versions tracked · own-server delivery
+                {sysAppsCount} apps · {sysVersionsCount} versions · updated {sysUpdatedLabel}
               </div>
             </div>
             <ChevronRight className="w-4 h-4 text-[var(--text-faint)] shrink-0 rtl:rotate-180" />
@@ -399,8 +395,8 @@ export function OverviewScreen() {
             icon={<Download className="w-4 h-4" />}
             iconBg="#2f7bff"
             title="System apps"
-            subtitle="HyperOS & MIUI apps with own-server download status"
-            value={`${systemAppUpdatesCount} updates`}
+            subtitle="HyperOS & MIUI apps with full version history & own-server status"
+            value={sysVersionsCount ? `${sysAppsCount} / ${sysVersionsCount}` : undefined}
             onClick={() => setTab('updates')}
           />
           <GroupDivider />

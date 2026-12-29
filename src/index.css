@@ -130,3 +130,14 @@ h1, h2, h3, .font-display {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* Elder / Simple Mode (Q164) */
+html.simple-mode {
+  font-size: 18px;
+}
+html.simple-mode button,
+html.simple-mode input,
+html.simple-mode select {
+  min-height: 46px;
+}
+

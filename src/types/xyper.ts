@@ -52,7 +52,15 @@ export type ToolPageId =
   | 'file_workshop'
   | 'apk_inspector'
   | 'internal_tracker'
-  | 'dumps_browser';
+  | 'dumps_browser'
+  | 'hyperos_intel'
+  | 'rom_scout_pro'
+  | 'apk_workshop_pro'
+  | 'file_manager_pro'
+  | 'privacy_pro'
+  | 'gaming_pro'
+  | 'daily_a11y_pro'
+  | 'ecosystem_hub';
 
 export interface RomRelease {
   post: string | null;
@@ -214,28 +222,34 @@ export interface DeviceProfile {
 
 export interface SystemAppVersion {
   version: string;
-  region: 'Global' | 'China' | 'Universal';
+  region: 'Global' | 'China' | 'Universal / China' | string;
   date: string;
-  sizeMb: string;
-  minAndroid: string;
-  arch: string;
+  sizeMb: number | null;
+  minAndroid: string | null;
+  arch: string | null;
+  downloadUrl: string | null;
   sha256: string | null;
-  changelog: string;
+  changelog: string[];
   ownDownloadUrl: string;
-  status: 'pending_own_server' | 'hosted';
+  status: 'pending_own_server' | 'hosted' | string;
 }
 
 export interface SystemAppItem {
   packageName: string;
   name: string;
   category: string;
-  shortDesc: string;
-  ifOff: string;
-  installedVersion: string;
-  latestGlobal: string;
-  latestChina: string;
+  description: string;
+  iconLetter: string;
+  icon?: string | null;
   versions: SystemAppVersion[];
-  isProtected?: boolean;
+}
+
+export interface SystemAppsDataset {
+  updated: string | null;
+  note: string | null;
+  apps: SystemAppItem[];
+  totalVersions: number;
+  regionCounts: Record<string, number>;
 }
 
 export type DiscoveryVerdict = 'watching' | 'confirmed' | 'noise' | 'on_hold';

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">XyperOTA</string>
+    <string name="title_activity_main">XyperOTA</string>
+    <string name="package_name">xyperota.app</string>
+    <string name="custom_url_scheme">xyperota.app</string>
+</resources>

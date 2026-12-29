@@ -9,3 +9,6 @@ captures/
 *.keystore
 *.jks
 !app/debug-test.keystore
+.env
+.env.local
+.env.*.local

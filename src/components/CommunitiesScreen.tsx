@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { INITIAL_COMMUNITIES } from '../data/staticData';
+import { isSupabaseConfigured, supabaseConfigIssue } from '../lib/supabaseConfig';
 import type { CommunityPost } from '../types/xyper';
 import {
   Card,
@@ -120,7 +121,11 @@ export function CommunitiesScreen() {
     <div className="space-y-4">
       <ScreenTitle
         title={t('nav_communities')}
-        subtitle="Alphabetical phone & topic communities (local preview)"
+        subtitle={
+          isSupabaseConfigured
+            ? 'Alphabetical phone & topic communities'
+            : 'Alphabetical phone & topic communities (local preview)'
+        }
         action={
           <PrimaryButton className="!min-h-[42px] !px-4 !text-sm" onClick={() => setShowNewPost(true)} icon={<Plus className="w-4 h-4" />}>
             Post
@@ -128,11 +133,25 @@ export function CommunitiesScreen() {
         }
       />
 
-      <WarningBanner
-        tone="blue"
-        title="Backend sync configuration"
-        body="Connect VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to sync accounts, posts, and replies across devices. Posts created here stay in your browser."
-      />
+      {!isSupabaseConfigured && (
+        <WarningBanner
+          tone={supabaseConfigIssue === 'secret_key_forbidden' ? 'amber' : 'blue'}
+          title={
+            supabaseConfigIssue === 'secret_key_forbidden'
+              ? 'Use the publishable key instead of a secret key'
+              : supabaseConfigIssue === 'invalid_url'
+                ? 'Invalid Supabase URL'
+                : 'Backend sync configuration'
+          }
+          body={
+            supabaseConfigIssue === 'secret_key_forbidden'
+              ? 'A Supabase secret key (sb_secret_...) must never be exposed in the browser. Replace VITE_SUPABASE_PUBLISHABLE_KEY with your public publishable/anon key.'
+              : supabaseConfigIssue === 'invalid_url'
+                ? 'VITE_SUPABASE_URL must be a valid https:// project URL (for example https://your-project.supabase.co).'
+                : 'Connect VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to sync accounts, posts, and replies across devices. Posts created here stay in your browser.'
+          }
+        />
+      )}
 
       <SearchInput value={query} onChange={setQuery} placeholder="Search communities, codenames, or posts" />
 

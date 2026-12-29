@@ -76,6 +76,9 @@ import {
   UndoLogTool,
 } from './tools/SystemTools';
 import { DumpsBrowserTool, InternalTrackerTool } from './tools/OwnerPrivateTools';
+import { ApkWorkshopProTool, HyperOSIntelTool, RomScoutProTool } from './tools/V2HyperOSTools';
+import { FileManagerProTool, PerformanceGamingProTool, PrivacySecurityProTool } from './tools/V2PowerTools';
+import { DailyAccessibilityProTool, EcosystemHubTool } from './tools/V2DailyEcosystemTools';
 import { AppsScreen } from './AppsScreen';
 
 interface ToolItem {
@@ -166,6 +169,19 @@ const TOOL_GROUPS: Array<{ title: string; items: ToolItem[] }> = [
       { id: 'dumps_browser', title: 'Firmware Dumps', desc: 'Owner-only tree & dump queue', icon: <HardDrive className="w-4 h-4" />, bg: '#6366f1' },
     ],
   },
+  {
+    title: 'v2.0 Pro Suites (K–R)',
+    items: [
+      { id: 'hyperos_intel', title: 'HyperOS Intelligence (K)', desc: 'App version diff, flags, region & bootloader diary', icon: <Sparkles className="w-4 h-4" />, bg: '#2f7bff' },
+      { id: 'rom_scout_pro', title: 'ROM Scout Pro (L)', desc: 'ROM diff, evidence graph, SoC & model Pro', icon: <Search className="w-4 h-4" />, bg: '#14a9e0' },
+      { id: 'apk_workshop_pro', title: 'APK Workshop Pro (M)', desc: 'Packer scan, .so ELF, DEX diff, ARSC & signing lab', icon: <Cpu className="w-4 h-4" />, bg: '#6366f1' },
+      { id: 'file_manager_pro', title: 'File Manager Pro (N)', desc: 'Dual-pane, checksum lab, code editor & trash', icon: <FolderOpen className="w-4 h-4" />, bg: '#0ea5e9' },
+      { id: 'privacy_pro', title: 'Privacy & Security Pro (O)', desc: 'EXIF cleaner, link check, audit grade & scratchpad', icon: <Shield className="w-4 h-4" />, bg: '#22b573' },
+      { id: 'gaming_pro', title: 'Performance & Gaming Pro (P)', desc: 'Live FPS meter, ping/jitter, bench & freeze lists', icon: <Gauge className="w-4 h-4" />, bg: '#f5a700' },
+      { id: 'daily_a11y_pro', title: 'Daily & Accessibility Pro (Q)', desc: 'Focus timer, Qibla, recharge tracker & Simple Mode', icon: <Activity className="w-4 h-4" />, bg: '#8b5cf6' },
+      { id: 'ecosystem_hub', title: 'Roadmap, Backup & APK Bridge (R)', desc: '180-feature tracker, multi-device, JSON backup & bridge', icon: <HardDrive className="w-4 h-4" />, bg: '#4f8cff' },
+    ],
+  },
 ];
 
 export const TOOL_TITLES: Record<ToolPageId, string> = Object.fromEntries(
@@ -213,6 +229,14 @@ export function ToolHost({ page }: { page: ToolPageId }) {
     case 'apk_inspector': return <AppsScreen />;
     case 'internal_tracker': return <InternalTrackerTool />;
     case 'dumps_browser': return <DumpsBrowserTool />;
+    case 'hyperos_intel': return <HyperOSIntelTool />;
+    case 'rom_scout_pro': return <RomScoutProTool />;
+    case 'apk_workshop_pro': return <ApkWorkshopProTool />;
+    case 'file_manager_pro': return <FileManagerProTool />;
+    case 'privacy_pro': return <PrivacySecurityProTool />;
+    case 'gaming_pro': return <PerformanceGamingProTool />;
+    case 'daily_a11y_pro': return <DailyAccessibilityProTool />;
+    case 'ecosystem_hub': return <EcosystemHubTool />;
     default: return <RomBrowserTool />;
   }
 }

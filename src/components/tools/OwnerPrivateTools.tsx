@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { HardDrive, Lock, LogOut, Radar, Server, ShieldAlert } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { INTERNAL_WATCHLIST } from '../../data/staticData';
+import { isSupabaseConfigured } from '../../lib/supabaseConfig';
+import { isRomScoutApiConfigured, ROM_SCOUT_API_URL } from '../../lib/publicConfig';
 import {
   Card,
   GroupDivider,
@@ -21,7 +23,11 @@ function OwnerAuthGate({ title, subtitle }: { title: string; subtitle: string })
       <WarningBanner
         tone="amber"
         title="Owner-only area (noindex)"
-        body="No password or hash is embedded in client code. In production, connect real server-side Supabase Auth with an owner allow-list via VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY."
+        body={
+          isSupabaseConfigured
+            ? 'No password or hash is embedded in client code. Supabase environment variables are detected; connect server-side owner allow-list verification before enabling live private access.'
+            : 'No password or hash is embedded in client code. In production, connect real server-side Supabase Auth with an owner allow-list via VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY.'
+        }
       />
       <Card className="p-5 space-y-3">
         <div className="flex items-center gap-3">
@@ -163,9 +169,13 @@ export function DumpsBrowserTool() {
       </div>
 
       <WarningBanner
-        tone="amber"
-        title="Dump file trees excluded from public bundle"
-        body="Connect your private dump storage API via VITE_ROM_SCOUT_API_URL to browse extracted system/product/vendor trees."
+        tone={isRomScoutApiConfigured ? 'blue' : 'amber'}
+        title={isRomScoutApiConfigured ? 'Dump backend endpoint configured' : 'Dump file trees excluded from public bundle'}
+        body={
+          isRomScoutApiConfigured
+            ? `Endpoint ready: ${ROM_SCOUT_API_URL}. Private system/product/vendor trees stay excluded from public bundles until owner authentication is active.`
+            : 'Connect your private dump storage API via VITE_ROM_SCOUT_API_URL to browse extracted system/product/vendor trees.'
+        }
       />
 
       <Card className="p-5 space-y-3">

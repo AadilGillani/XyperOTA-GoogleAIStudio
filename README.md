@@ -4,7 +4,7 @@ Free, open-source HyperOS companion for **Xiaomi, Redmi, and POCO** phones by Aa
 
 ## What’s Included
 - **Overview** — Device profile switcher, HyperOS build & update check against real `roms.json`, quick cards for System APKs and ROM Scout.
-- **System APKs** — Global/China channel toggle, search, category/sort filters, full version history modal, and honest own-server download states (`https://xyperota.app/system-apps/download/<pkg>/<version>.apk`, `pending_own_server` until verified hosted). No third-party mirror links.
+- **System APKs** — Real attached catalog (`32 apps`, `503 versions`: `477 Universal / China`, `15 China`, `11 Global`, updated `2026-12-29`), region/category/sort filters, honest indexing state for `com.miui.videoplayer`, full version history modal with Previous/Next navigation, clean & legacy deep links (`/system-apps/:pkg/:ver` & `?package=...&version=...`), official `xyperota.app` share links, and honest own-server download states (`pending_own_server` until hosted). No third-party mirror links or source credits.
 - **Apps & APK/DEX Inspector** — Client-side binary inspector for local `.apk`, `.dex`, and `.zip` files (strings, codename watchwords, tracker SDK signatures, permissions, smali-style class descriptors, hex preview, MD5/SHA-256).
 - **ROM Scout (built-in module)** — On-device file scanner, hedged discovery leads (`bianzhong`, `yongan`, `taian`, `springcm`, `dallas`, `chengde`, `kyanite`, `crest`, with `meteor` kept **`on_hold`**), ROM dump queue preview, 676-code lookup, scan history, JSON/Markdown export, and Tier C API contract docs.
 - **Communities** — Alphabetical, member-count-safe directory (counts hidden when `null`), joined/topic/phone filters, post creation with build auto-fill & star rating, voting, threaded replies, Terms, and deletion info.
@@ -15,11 +15,12 @@ Free, open-source HyperOS companion for **Xiaomi, Redmi, and POCO** phones by Aa
   - *Owner-Only (noindex UI shell)*: Internal Tracker (watchlist `rothko`/`corot`) & Firmware Dumps Browser — auth-gated with **zero hardcoded passwords or hashes**.
 - **Settings** — HyperOS / Classic UI styles, System / Light / Dark / AMOLED modes, 8 accent colours (default Xyper Blue `#2f7bff`), 7 languages with RTL support (`en`, `ur`, `hi`, `zh`, `tr`, `ar`, `system`), Telegram channel directory, changelog (`changelog.md`), legal notice, and 7-tap Developer settings unlock.
 
-## Bundled Real Data (`public/data/`)
-- `roms.json` — 44 HyperOS/MIUI ROM releases with MD5 checksums
-- `phones.json` — 22 Xiaomi, Redmi & POCO phone specifications
-- `device_codes.json` — 676 AA–ZZ device codes, 14 upcoming devices, 3 cancelled/paused, 5 rumours
-- `decoder.json`, `secret_codes.json`, `news.json`, `changelog.md`, `links.json`
+## Bundled Real Data
+- `public/assets/aistudio/system-apps_e7f12302.json` — **32 apps**, **503 versions** (`477 Universal / China`, `15 China`, `11 Global`, updated `2026-12-29`; `com.miui.videoplayer` currently has 0 indexed versions)
+- `public/data/roms.json` — 44 HyperOS/MIUI ROM releases with MD5 checksums
+- `public/data/phones.json` — 22 Xiaomi, Redmi & POCO phone specifications
+- `public/data/device_codes.json` — 676 AA–ZZ device codes, 14 upcoming devices, 3 cancelled/paused, 5 rumours
+- `public/data/decoder.json`, `secret_codes.json`, `news.json`, `changelog.md`, `links.json`
 
 ## Environment Variables
 Copy `.env.example` to `.env` if connecting real backend services. Never commit secrets, service-role keys, bot tokens, or signing keys.
@@ -29,7 +30,7 @@ Copy `.env.example` to `.env` if connecting real backend services. Never commit 
 
 ## Honest Web vs Android/Server Notes
 - **Native Android features**: Shizuku/ADB execution, `PackageManager` installed-app scanning, and direct APK installation require the native Android edition (`com.aadil.turboenhancer` / `.full`). The web app provides safe browser equivalents (ADB command export, local file picker APK/DEX scanning, real client-side hashing).
-- **System-apps dataset**: The separate `xyperota-google-ai-studio-import-2026-12-29-v2-romscout.zip` (`system-apps.json`) was not present in the imported repository, so System APKs ships with 14 core catalog entries using honest `pending_own_server` statuses.
+- **System-app icons & APKs**: PNG icon files (`icons/*.png`) were not attached, so clean letter avatars using each entry's `iconLetter` are rendered. APK binaries are not yet hosted on `xyperota.app` servers, so all versions honestly show `Download coming to XyperOTA servers`.
 - **No stable APK release claimed**: Displayed version stays `0.9.1` (`Test build 61 (pre-release)`).
 
 ## Scripts

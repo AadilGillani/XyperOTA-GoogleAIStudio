@@ -319,13 +319,13 @@ export function AppsScreen() {
       >
         <div className="space-y-3">
           <p className="text-sm text-[var(--text-dim)]">
-            Paste an APKMirror app page URL to track this package locally. XyperOTA never scrapes automatically.
+            Save a personal <span className="font-mono-data">https://</span> bookmark URL for this package on your device. XyperOTA never scrapes external sites or links third-party APK mirrors.
           </p>
           <input
             type="url"
             value={linkUrlInput}
             onChange={(e) => setLinkUrlInput(e.target.value)}
-            placeholder="https://www.apkmirror.com/apk/..."
+            placeholder="https://xyperota.app/system-apps/..."
             className="w-full min-h-[46px] px-4 rounded-xl bg-[var(--card-high)] border border-[var(--stroke)] text-sm text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
           />
           <div className="flex justify-end gap-2">

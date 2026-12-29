@@ -17,6 +17,8 @@ import type {
   RomScoutJob,
   ScanHistoryItem,
   SecretCodesDataset,
+  SystemAppItem,
+  SystemAppsDataset,
   TabId,
   ThemeMode,
   ToolPageId,
@@ -29,6 +31,7 @@ import {
   ROM_SCOUT_SEED_DISCOVERIES,
 } from '../data/staticData';
 import { isRtlLanguage, translate } from '../data/i18n';
+import { isRomScoutApiConfigured, ROM_SCOUT_API_URL } from '../lib/publicConfig';
 
 const ACCENT_HEX: Record<AccentId, { primary: string; secondary: string; label: string }> = {
   hyper: { primary: '#2f7bff', secondary: '#5c9eff', label: 'Xyper Blue' },
@@ -69,6 +72,7 @@ export interface AppDatasets {
   secretCodes: SecretCodesDataset | null;
   newsPosts: NewsPost[];
   changelogMd: string;
+  systemApps: SystemAppsDataset | null;
   loading: boolean;
 }
 
@@ -225,15 +229,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     secretCodes: null,
     newsPosts: [],
     changelogMd: '',
+    systemApps: null,
     loading: true,
   });
 
-  // Load real bundled JSON/MD files from public/data/
+  // Load real bundled JSON/MD files from public/data/ + attached system-apps.json
   useEffect(() => {
     let active = true;
     async function loadAll() {
       try {
-        const [romsRes, phonesRes, codesRes, decRes, secRes, newsRes, clRes] = await Promise.all([
+        const [romsRes, phonesRes, codesRes, decRes, secRes, newsRes, clRes, sysAppsRes] = await Promise.all([
           fetch('/data/roms.json').then((r) => (r.ok ? r.json() : null)).catch(() => null),
           fetch('/data/phones.json').then((r) => (r.ok ? r.json() : [])).catch(() => []),
           fetch('/data/device_codes.json').then((r) => (r.ok ? r.json() : null)).catch(() => null),
@@ -241,6 +246,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           fetch('/data/secret_codes.json').then((r) => (r.ok ? r.json() : null)).catch(() => null),
           fetch('/data/news.json').then((r) => (r.ok ? r.json() : null)).catch(() => null),
           fetch('/data/changelog.md').then((r) => (r.ok ? r.text() : '')).catch(() => ''),
+          fetch('/assets/aistudio/system-apps_e7f12302.json').then((r) => (r.ok ? r.json() : null)).catch(() => null),
         ]);
         if (!active) return;
         const map = new Map<string, DeviceCodeEntry>();
@@ -248,6 +254,52 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           for (const c of codesRes.codes as DeviceCodeEntry[]) {
             if (c?.code) map.set(c.code.toUpperCase(), c);
           }
+        }
+        let systemApps: SystemAppsDataset | null = null;
+        if (sysAppsRes?.apps && Array.isArray(sysAppsRes.apps)) {
+          const regionCounts: Record<string, number> = {};
+          let totalVersions = 0;
+          const apps: SystemAppItem[] = sysAppsRes.apps.map((raw: Record<string, unknown>) => {
+            const rawVersions = Array.isArray(raw.versions) ? raw.versions : [];
+            const versions = rawVersions.map((rv: Record<string, unknown>) => {
+              const region = typeof rv.region === 'string' ? rv.region : 'Universal / China';
+              regionCounts[region] = (regionCounts[region] ?? 0) + 1;
+              totalVersions += 1;
+              return {
+                version: String(rv.version ?? ''),
+                region,
+                date: String(rv.date ?? ''),
+                sizeMb: typeof rv.size_mb === 'number' ? rv.size_mb : null,
+                minAndroid: typeof rv.android_min === 'string' ? rv.android_min : null,
+                arch: typeof rv.arch === 'string' ? rv.arch : null,
+                downloadUrl: typeof rv.download_url === 'string' ? rv.download_url : null,
+                sha256: typeof rv.sha256 === 'string' ? rv.sha256 : null,
+                changelog: Array.isArray(rv.changelog) ? rv.changelog.map(String) : [],
+                ownDownloadUrl: String(
+                  rv.own_download_url ??
+                    `https://xyperota.app/system-apps/download/${String(raw.package ?? '')}/${String(rv.version ?? '')}.apk`,
+                ),
+                status: typeof rv.download_status === 'string' ? rv.download_status : 'pending_own_server',
+              };
+            });
+            const name = String(raw.name ?? raw.package ?? 'App');
+            return {
+              packageName: String(raw.package ?? ''),
+              name,
+              category: String(raw.category ?? 'System'),
+              description: String(raw.description ?? ''),
+              iconLetter: typeof raw.icon_letter === 'string' && raw.icon_letter.length > 0 ? raw.icon_letter : (name[0] ?? 'A').toUpperCase(),
+              icon: typeof raw.icon === 'string' ? raw.icon : null,
+              versions,
+            };
+          });
+          systemApps = {
+            updated: typeof sysAppsRes.updated === 'string' ? sysAppsRes.updated : null,
+            note: typeof sysAppsRes.note === 'string' ? sysAppsRes.note : null,
+            apps,
+            totalVersions,
+            regionCounts,
+          };
         }
         setData({
           roms: romsRes as RomsDataset | null,
@@ -258,6 +310,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           secretCodes: secRes as SecretCodesDataset | null,
           newsPosts: Array.isArray(newsRes?.posts) ? (newsRes.posts as NewsPost[]) : [],
           changelogMd: typeof clRes === 'string' ? clRes : '',
+          systemApps,
           loading: false,
         });
       } catch {
@@ -448,17 +501,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const linkApkMirror = (pkg: string, url: string) => {
-    const match = url.trim().toLowerCase().match(/apkmirror\.com(\/apk\/[a-z0-9-]+\/[a-z0-9-]+\/)/);
-    if (!match) {
-      toast('Enter a valid APKMirror app URL.');
+    const trimmed = url.trim();
+    let parsed: URL;
+    try {
+      parsed = new URL(trimmed);
+    } catch {
+      toast('Enter a valid https:// bookmark URL.');
+      return false;
+    }
+    if (parsed.protocol !== 'https:') {
+      toast('Bookmark URL must start with https://');
       return false;
     }
     setLinkedApkMirror((prev) => {
-      const next = { ...prev, [pkg]: match[1] };
+      const next = { ...prev, [pkg]: parsed.toString() };
       writeStorage('linkedApkMirror', next);
       return next;
     });
-    toast('Link saved locally.');
+    toast('Bookmark saved locally.');
     return true;
   };
 
@@ -495,7 +555,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       apksFound: 0,
       findingsCount: 0,
       createdAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
-      note: input.note || 'Waiting for owner server worker (VITE_ROM_SCOUT_API_URL not configured in web preview).',
+      note:
+        input.note ||
+        (isRomScoutApiConfigured
+          ? `Stored locally — backend endpoint ready: ${ROM_SCOUT_API_URL}`
+          : 'Waiting for owner server worker (VITE_ROM_SCOUT_API_URL not configured in web preview).'),
     };
     setRomJobs((prev) => {
       const next = [newJob, ...prev];

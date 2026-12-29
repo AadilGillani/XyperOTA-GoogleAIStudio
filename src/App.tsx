@@ -21,7 +21,7 @@ import { TOOL_TITLES, ToolHost, ToolsScreen } from './components/ToolsScreen';
 import { SettingsScreen } from './components/SettingsScreen';
 import { LaunchIntro } from './components/LaunchIntro';
 import { BrandWordmark, FullPageOverlay, LogoMark, Modal, Toast } from './components/ui/Primitives';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 const NAV_ITEMS: Array<{ id: TabId; labelKey: string; icon: React.ReactNode }> = [
   { id: 'overview', labelKey: 'nav_overview', icon: <Home className="w-5 h-5" /> },

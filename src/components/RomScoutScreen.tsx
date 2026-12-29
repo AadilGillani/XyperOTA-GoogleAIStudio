@@ -15,6 +15,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { inspectBinaryFile, type ApkInspectionResult } from '../lib/dexParser';
 import { quickMd5 } from '../lib/hashFile';
+import { isRomScoutApiConfigured, ROM_SCOUT_API_URL } from '../lib/publicConfig';
 import type { DiscoveryCategory, DiscoveryCandidate, DiscoveryVerdict } from '../types/xyper';
 import {
   Card,
@@ -466,8 +467,12 @@ export function RomScoutScreen() {
           {!ownerSignedIn && (
             <WarningBanner
               tone="blue"
-              title="Owner server worker required"
-              body="Full ROM downloading, extraction, and APK scanning run on your own backend worker configured via VITE_ROM_SCOUT_API_URL. Jobs queued here are stored locally as a pending queue preview."
+              title={isRomScoutApiConfigured ? 'Owner backend endpoint configured' : 'Owner server worker required'}
+              body={
+                isRomScoutApiConfigured
+                  ? `Connected endpoint: ${ROM_SCOUT_API_URL}. Full ROM downloading and extraction still require authenticated owner access on the backend worker; jobs queued here stay stored locally until live auth is linked.`
+                  : 'Full ROM downloading, extraction, and APK scanning run on your own backend worker configured via VITE_ROM_SCOUT_API_URL. Jobs queued here are stored locally as a pending queue preview.'
+              }
             />
           )}
 
@@ -588,7 +593,15 @@ export function RomScoutScreen() {
           <Card className="p-5 space-y-3">
             <h2 className="text-base font-display font-semibold text-[var(--text)]">Backend API contract (Tier C)</h2>
             <p className="text-sm text-[var(--text-dim)] leading-relaxed">
-              ROM Scout ships as a single module inside XyperOTA. Connect your authenticated dump worker by setting <span className="font-mono-data text-xs">VITE_ROM_SCOUT_API_URL</span> in your environment (no tokens or secrets in client code).
+              {isRomScoutApiConfigured ? (
+                <>
+                  Configured backend endpoint: <span className="font-mono-data text-xs text-[var(--text)]">{ROM_SCOUT_API_URL}</span> (set via <span className="font-mono-data text-xs">VITE_ROM_SCOUT_API_URL</span>, no tokens or secrets in client code).
+                </>
+              ) : (
+                <>
+                  ROM Scout ships as a single module inside XyperOTA. Connect your authenticated dump worker by setting <span className="font-mono-data text-xs">VITE_ROM_SCOUT_API_URL</span> in your environment (no tokens or secrets in client code).
+                </>
+              )}
             </p>
             <div className="rounded-xl bg-[var(--card-high)] p-3 font-mono-data text-xs text-[var(--text-dim)] space-y-1.5 overflow-x-auto">
               <div>POST /api/rom-scout/jobs        — Queue a ROM dump job (owner auth)</div>
@@ -596,8 +609,15 @@ export function RomScoutScreen() {
               <div>GET  /api/rom-scout/discoveries — Hedged leads + evidence JSON</div>
               <div>PATCH /api/rom-scout/discoveries/:id — Update owner verdict</div>
             </div>
-            <OutlineButton onClick={() => copyText('VITE_ROM_SCOUT_API_URL=', 'Copied env variable placeholder')}>
-              Copy env key name
+            <OutlineButton
+              onClick={() =>
+                copyText(
+                  isRomScoutApiConfigured ? ROM_SCOUT_API_URL : 'VITE_ROM_SCOUT_API_URL=',
+                  isRomScoutApiConfigured ? 'Copied backend endpoint URL' : 'Copied env variable placeholder',
+                )
+              }
+            >
+              {isRomScoutApiConfigured ? 'Copy backend URL' : 'Copy env key name'}
             </OutlineButton>
           </Card>
 
