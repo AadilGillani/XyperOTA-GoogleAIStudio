@@ -54,11 +54,19 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Verify Android Gradle project exists
+      - name: Detect Android Gradle project layout
+        id: layout
         run: |
-          if [ ! -f "./gradlew" ] || { [ ! -f "./app/build.gradle.kts" ] && [ ! -f "./app/build.gradle" ]; }; then
-            echo "::error::Android Gradle project (gradlew and app/build.gradle[.kts]) was not found on this branch."
-            echo "::error::Run this workflow from your Android branch/repository containing the Gradle project."
+          if [ -f "./gradlew" ] && { [ -f "./app/build.gradle.kts" ] || [ -f "./app/build.gradle" ]; }; then
+            echo "ANDROID_DIR=." >> "$GITHUB_ENV"
+            echo "is_capacitor=false" >> "$GITHUB_OUTPUT"
+            echo "Detected native Android Gradle project at repository root (.)."
+          elif [ -f "./android/gradlew" ] && { [ -f "./android/app/build.gradle.kts" ] || [ -f "./android/app/build.gradle" ]; }; then
+            echo "ANDROID_DIR=android" >> "$GITHUB_ENV"
+            echo "is_capacitor=true" >> "$GITHUB_OUTPUT"
+            echo "Detected Capacitor Android Gradle project at ./android."
+          else
+            echo "::error::No Android Gradle project found at '.' or './android' (expected gradlew and app/build.gradle[.kts])."
             exit 1
           fi
 
@@ -114,6 +122,19 @@ jobs:
           echo "prerelease=$PRERELEASE" >> "$GITHUB_OUTPUT"
           echo "Release tag: $TAG | Flavor: $FLAVOR | Draft: $DRAFT | Pre-release: $PRERELEASE"
 
+      - name: Set up Node 20 (Capacitor)
+        if: steps.layout.outputs.is_capacitor == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Build web app & sync Capacitor Android
+        if: steps.layout.outputs.is_capacitor == 'true'
+        run: |
+          npm ci
+          npm run build
+          npx cap sync android
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -127,7 +148,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Ensure gradlew is executable
-        run: chmod +x ./gradlew
+        run: chmod +x "$ANDROID_DIR/gradlew"
 
       - name: Decode release keystore
         env:
@@ -145,6 +166,7 @@ jobs:
         env:
           FLAVOR: ${{ steps.meta.outputs.flavor }}
         run: |
+          cd "$ANDROID_DIR"
           TASKS=$(./gradlew :app:tasks --all --console=plain)
           TO_RUN=()
 
@@ -173,7 +195,7 @@ jobs:
             exit 1
           fi
 
-          echo "Running Gradle tasks: ${TO_RUN[*]}"
+          echo "Running Gradle tasks in $ANDROID_DIR: ${TO_RUN[*]}"
           ./gradlew --no-daemon --stacktrace "${TO_RUN[@]}"
 
       - name: Align, sign, verify APKs and generate SHA-256 checksums
@@ -202,9 +224,9 @@ jobs:
           ZIPALIGN="$BUILD_TOOLS_DIR/zipalign"
           APKSIGNER="$BUILD_TOOLS_DIR/apksigner"
 
-          mapfile -t FOUND_APKS < <(find app/build/outputs/apk -type f -name '*release*.apk' ! -name '*androidTest*' | sort)
+          mapfile -t FOUND_APKS < <(find "$ANDROID_DIR/app/build/outputs/apk" -type f -name '*release*.apk' ! -name '*androidTest*' | sort)
           if [ "${#FOUND_APKS[@]}" -eq 0 ]; then
-            echo "::error::No release APK files found under app/build/outputs/apk."
+            echo "::error::No release APK files found under $ANDROID_DIR/app/build/outputs/apk."
             exit 1
           fi
 
