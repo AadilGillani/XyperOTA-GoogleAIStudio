@@ -70,7 +70,8 @@ jobs:
             exit 1
           fi
 
-      - name: Validate required signing secrets
+      - name: Check signing secrets
+        id: secrets_check
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -80,13 +81,15 @@ jobs:
           missing=0
           for var in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
             if [ -z "${!var}" ]; then
-              echo "::error::Missing required GitHub secret: $var"
               missing=1
             fi
           done
           if [ "$missing" -ne 0 ]; then
-            echo "::error::Add all signing secrets under Settings -> Secrets and variables -> Actions. See docs/RELEASE_WORKFLOW.md."
-            exit 1
+            echo "has_secrets=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Signing secrets not set — building an installable debug test APK (no signing secrets required). To publish a signed release, add all 4 secrets under Settings -> Secrets and variables -> Actions."
+          else
+            echo "has_secrets=true" >> "$GITHUB_OUTPUT"
+            echo "All 4 signing secrets found — building signed release APK."
           fi
 
       - name: Resolve release metadata
@@ -150,7 +153,44 @@ jobs:
       - name: Ensure gradlew is executable
         run: chmod +x "$ANDROID_DIR/gradlew"
 
+      - name: Build debug APK (no signing secrets)
+        if: steps.secrets_check.outputs.has_secrets == 'false'
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$DIST_DIR"
+          cd "$ANDROID_DIR"
+          ./gradlew --no-daemon --stacktrace :app:assembleDebug
+          cd "$GITHUB_WORKSPACE"
+          mapfile -t DEBUG_APKS < <(find "$ANDROID_DIR/app/build/outputs/apk" -type f -name '*debug*.apk' ! -name '*androidTest*' | sort)
+          if [ "${#DEBUG_APKS[@]}" -eq 0 ]; then
+            echo "::error::No debug APK found under $ANDROID_DIR/app/build/outputs/apk."
+            exit 1
+          fi
+          for apk in "${DEBUG_APKS[@]}"; do
+            cp "$apk" "$DIST_DIR/"
+          done
+          (cd "$DIST_DIR" && sha256sum *.apk > SHA256SUMS.txt)
+          {
+            echo "### Debug Test APK Built (\`${TAG}\`)"
+            echo ""
+            echo "Download the **\`xyperota-debug-apk\`** artifact below. This APK uses automatic Android debug signing (no production secrets needed)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload debug APK artifact
+        if: steps.secrets_check.outputs.has_secrets == 'false'
+        uses: actions/upload-artifact@v4
+        with:
+          name: xyperota-debug-apk
+          path: |
+            ${{ env.DIST_DIR }}/*.apk
+            ${{ env.DIST_DIR }}/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Decode release keystore
+        if: steps.secrets_check.outputs.has_secrets == 'true'
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
@@ -162,6 +202,7 @@ jobs:
           fi
 
       - name: Build release APK(s)
+        if: steps.secrets_check.outputs.has_secrets == 'true'
         id: build
         env:
           FLAVOR: ${{ steps.meta.outputs.flavor }}
@@ -199,6 +240,7 @@ jobs:
           ./gradlew --no-daemon --stacktrace "${TO_RUN[@]}"
 
       - name: Align, sign, verify APKs and generate SHA-256 checksums
+        if: steps.secrets_check.outputs.has_secrets == 'true'
         id: sign
         env:
           TAG: ${{ steps.meta.outputs.tag }}
@@ -291,6 +333,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload signed APK artifact
+        if: steps.secrets_check.outputs.has_secrets == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: xyperota-apk-${{ steps.meta.outputs.tag }}
@@ -301,6 +344,7 @@ jobs:
           retention-days: 30
 
       - name: Publish GitHub Release
+        if: steps.secrets_check.outputs.has_secrets == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
