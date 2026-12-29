@@ -37,10 +37,6 @@ concurrency:
   group: release-apk-${{ github.ref }}
   cancel-in-progress: false
 
-env:
-  KEYSTORE_PATH: ${{ runner.temp }}/release.jks
-  DIST_DIR: ${{ runner.temp }}/dist-apks
-
 jobs:
   build-and-release:
     name: Build, Sign & Publish APK
@@ -48,6 +44,11 @@ jobs:
     timeout-minutes: 45
 
     steps:
+      - name: Initialize temp paths
+        run: |
+          echo "KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+          echo "DIST_DIR=$RUNNER_TEMP/dist-apks" >> "$GITHUB_ENV"
+
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
@@ -292,4 +293,4 @@ jobs:
 
       - name: Remove temporary keystore
         if: always()
-        run: rm -f "$KEYSTORE_PATH"
+        run: rm -f "${KEYSTORE_PATH:-$RUNNER_TEMP/release.jks}"
